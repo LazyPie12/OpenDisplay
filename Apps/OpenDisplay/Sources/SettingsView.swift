@@ -49,11 +49,11 @@ enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .displays: return "Displays"
-        case .arrange: return "Arrange"
-        case .scenes: return "Scenes"
-        case .health: return "Health & Recovery"
-        case .about: return "About"
+        case .displays: return String(localized: "Displays")
+        case .arrange: return String(localized: "Arrange")
+        case .scenes: return String(localized: "Scenes")
+        case .health: return String(localized: "Health & Recovery")
+        case .about: return String(localized: "About")
         }
     }
     var icon: String {
@@ -100,7 +100,7 @@ private struct DisplaysSection: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .navigationTitle("Displays")
+        .navigationTitle(String(localized: "Displays"))
     }
 }
 
@@ -121,7 +121,7 @@ private struct ArrangeSection: View {
             .padding(ODSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .navigationTitle("Arrange Displays")
+        .navigationTitle(String(localized: "Arrange Displays"))
     }
 }
 
@@ -142,11 +142,7 @@ private struct ProtectedLayoutCard: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Put my arrangement back when it changes")
-                    Text("When macOS (or another app) moves a display, changes its resolution, or "
-                         + "hands \u{201C}main\u{201D} to the other screen, the protected arrangement is "
-                         + "restored \u{2014} including which displays are switched off. A display you "
-                         + "turned off in OpenDisplay is switched back off after sleep whether this "
-                         + "is on or not.")
+                    Text(String(localized: "When macOS (or another app) moves a display, changes its resolution, or hands “main” to the other screen, the protected arrangement is restored — including which displays are switched off. A display you turned off in OpenDisplay is switched back off after sleep whether this is on or not."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -163,9 +159,9 @@ private struct CurrentLayoutProtectionRow: View {
 
     var body: some View {
         ODCard {
-            ODRow("This display set", secondary: status) {
+            ODRow(String(localized: "This display set"), secondary: status) {
                 HStack(spacing: 8) {
-                    Button(model.protectedLayoutForCurrentSet == nil ? "Protect Current Layout" : "Update") {
+                    Button(model.protectedLayoutForCurrentSet == nil ? String(localized: "Protect Current Layout") : String(localized: "Update")) {
                         Task { await model.protectCurrentLayout() }
                     }
                     .controlSize(.small).disabled(model.busy)
@@ -181,7 +177,7 @@ private struct CurrentLayoutProtectionRow: View {
     }
 
     private var status: String {
-        guard let protected = model.protectedLayoutForCurrentSet else { return "Not protected" }
+        guard let protected = model.protectedLayoutForCurrentSet else { return String(localized: "Not protected") }
         // Members, not observations: a display the arrangement keeps switched off is one of the
         // displays it covers, and on the experimental path it left no observation behind to count.
         let count = LayoutProtectionPolicy.members(of: protected).count
@@ -206,7 +202,7 @@ private struct OtherProtectedLayoutsList: View {
                     ForEach(Array(others.enumerated()), id: \.element.key) { index, entry in
                         if index > 0 { ODDivider() }
                         ODRow(memberNames(of: entry.value),
-                              secondary: "captured " + entry.value.capturedAt.formatted(
+                              secondary: String(localized: "captured ") + entry.value.capturedAt.formatted(
                                 .dateTime.month(.abbreviated).day())) {
                             Button(role: .destructive) {
                                 model.removeProtectedLayout(fingerprint: entry.key)
@@ -248,7 +244,7 @@ private struct ScenesSection: View {
                     ODCard {
                         ForEach(Array(model.scenes.enumerated()), id: \.element.id) { index, scene in
                             if index > 0 { ODDivider() }
-                            ODRow(scene.name, secondary: "\(scene.members.count) displays") {
+                            ODRow(scene.name, secondary: String(localized: "\(scene.members.count) displays")) {
                                 HStack(spacing: 8) {
                                     Button("Apply") { Task { await model.applyScene(scene) } }
                                         .controlSize(.small).disabled(model.busy)
@@ -266,7 +262,7 @@ private struct ScenesSection: View {
             .padding(ODSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .navigationTitle("Scenes")
+        .navigationTitle(String(localized: "Scenes"))
     }
 }
 
@@ -300,8 +296,7 @@ private struct DiagnosticsExportSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ODSpacing.sm) {
             Text("Diagnostics").font(.title3)
-            Text("If a display misbehaves, export a diagnostics file and attach it to your issue. "
-                 + "It is saved to your Desktop and is not sent anywhere. It contains:")
+            Text(String(localized: "If a display misbehaves, export a diagnostics file and attach it to your issue. It is saved to your Desktop and is not sent anywhere. It contains:"))
                 .font(.caption).foregroundStyle(.secondary)
             ForEach(DiagnosticsBundle.contents, id: \.self) { item in
                 Text("\u{2022} " + item).font(.caption).foregroundStyle(.secondary)
@@ -314,14 +309,14 @@ private struct DiagnosticsExportSection: View {
                         let url = await model.exportDiagnostics()
                         exporting = false
                         if let url {
-                            result = "Saved \(url.lastPathComponent) to your Desktop."
+                            result = String(localized: "Saved \(url.lastPathComponent) to your Desktop.")
                             NSWorkspace.shared.activateFileViewerSelecting([url])
                         } else {
-                            result = "Couldn\u{2019}t write the diagnostics file."
+                            result = String(localized: "Couldn’t write the diagnostics file.")
                         }
                     }
                 } label: {
-                    Label(exporting ? "Collecting\u{2026}" : "Export Diagnostics\u{2026}",
+                    Label(exporting ? String(localized: "Collecting…") : String(localized: "Export Diagnostics…"),
                           systemImage: "square.and.arrow.up")
                 }
                 .disabled(exporting)
@@ -365,7 +360,7 @@ private struct HealthSection: View {
                             Text("\(row.status) · risk \(row.risk)\(row.reasons.isEmpty ? "" : " · \(row.reasons.joined(separator: ", "))")")
                                 .font(.caption).foregroundStyle(.secondary)
                         }
-                        if row.experimental { ODBadge("Labs", tone: .orange) }
+                        if row.experimental { ODBadge(String(localized: "Labs"), tone: .orange) }
                         Spacer()
                     }
                 }
@@ -373,10 +368,10 @@ private struct HealthSection: View {
                 Divider()
 
                 Text("Recovery").font(.title3)
-                LabeledContent("Persistence policy", value: model.settings.persistencePolicy.rawValue)
-                LabeledContent("Global hotkey",
+                LabeledContent(String(localized: "Persistence policy"), value: model.settings.persistencePolicy.rawValue)
+                LabeledContent(String(localized: "Global hotkey"),
                                value: model.settings.reconnectAllHotkeyEnabled ? model.reconnectAllHotkey : "disabled")
-                LabeledContent("Checkpoints", value: model.checkpointLocation)
+                LabeledContent(String(localized: "Checkpoints"), value: model.checkpointLocation)
                 Button {
                     Task { await model.reconnectAll() }
                 } label: {
@@ -402,10 +397,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Keep displays awake while an external is connected")
-                        Text("Holds a system \u{201C}prevent display sleep\u{201D} assertion whenever at least one "
-                             + "external display is present, so the screens don\u{2019}t idle-dim during a "
-                             + "presentation or always-on setup. Released automatically when the last external "
-                             + "is disconnected.")
+                        Text(String(localized: "Holds a system “prevent display sleep” assertion whenever at least one external display is present, so the screens don’t idle-dim during a presentation or always-on setup. Released automatically when the last external is disconnected."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -415,10 +407,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Turn the built-in display off when an external connects")
-                        Text("When an external display arrives, the built-in panel is turned off automatically "
-                             + "(through the same safety-checked path as a manual disconnect). It comes back on "
-                             + "its own when the last external is unplugged. A second external doesn\u{2019}t change "
-                             + "anything.")
+                        Text(String(localized: "When an external display arrives, the built-in panel is turned off automatically (through the same safety-checked path as a manual disconnect). It comes back on its own when the last external is unplugged. A second external doesn’t change anything."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -428,9 +417,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Notify on display connect / disconnect")
-                        Text("Posts a system notification when an external display is connected or "
-                             + "disconnected, and when the built-in is auto-disconnected. Asks for notification "
-                             + "permission the first time you turn this on.")
+                        Text(String(localized: "Posts a system notification when an external display is connected or disconnected, and when the built-in is auto-disconnected. Asks for notification permission the first time you turn this on."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -440,9 +427,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Check for updates automatically")
-                        Text("Looks at the release feed about once a day and shows what it finds in the "
-                             + "menu. Nothing is downloaded until you say so, and the menu\u{2019}s "
-                             + "\u{201C}Check for Updates\u{2026}\u{201D} works either way.")
+                        Text(String(localized: "Looks at the release feed about once a day and shows what it finds in the menu. Nothing is downloaded until you say so, and the menu’s “Check for Updates…” works either way."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -452,9 +437,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Download and install updates automatically")
-                        Text("Installs a new release on its own and relaunches OpenDisplay into it. Every "
-                             + "download is checked against the project\u{2019}s signing key before it runs. "
-                             + "Needs the automatic check above.")
+                        Text(String(localized: "Installs a new release on its own and relaunches OpenDisplay into it. Every download is checked against the project’s signing key before it runs. Needs the automatic check above."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -470,9 +453,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Show an on-screen display for brightness & volume")
-                        Text("A floating HUD, like the system\u{2019}s own, appears on the affected display when "
-                             + "brightness or volume changes \u{2014} including changes driven by the menu or the "
-                             + "media keys below.")
+                        Text(String(localized: "A floating HUD, like the system’s own, appears on the affected display when brightness or volume changes — including changes driven by the menu or the media keys below."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -501,8 +482,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Broadcast display events for notch / external HUD apps")
-                        Text("Publishes each brightness/volume change over a distributed notification "
-                             + "(\u{201C}dev.opendisplay.osd\u{201D}) so a notch app can render it. Off by default.")
+                        Text(String(localized: "Publishes each brightness/volume change over a distributed notification (“dev.opendisplay.osd”) so a notch app can render it. Off by default."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -516,11 +496,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Use the brightness & volume keys to control displays")
-                        Text("Routes the hardware brightness keys to the chosen display (external "
-                             + "brightness over DDC). Volume keys follow the current sound output device, "
-                             + "driving that monitor's volume over DDC only when the audio plays through "
-                             + "it. Needs macOS Accessibility permission to capture the keys; nothing is "
-                             + "requested until you turn this on.")
+                        Text(String(localized: "Routes the hardware brightness keys to the chosen display (external brightness over DDC). Volume keys follow the current sound output device, driving that monitor's volume over DDC only when the audio plays through it. Needs macOS Accessibility permission to capture the keys; nothing is requested until you turn this on."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -556,7 +532,7 @@ private struct HealthSection: View {
 
                 HStack(spacing: 8) {
                     Text("Adaptive display").font(.title3)
-                    ODBadge("Labs", tone: .orange)
+                    ODBadge(String(localized: "Labs"), tone: .orange)
                 }
                 Toggle(isOn: Binding(
                     get: { model.settings.adaptiveBrightnessSyncEnabled },
@@ -564,12 +540,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Match external brightness to the built-in display")
-                        Text("The monitor\u{2019}s real backlight follows the built-in panel \u{2014} which macOS "
-                             + "already adjusts from the ambient light sensor \u{2014} over DDC. Moving a slider "
-                             + "teaches it your preferred offset and pauses it for a minute. With the lid "
-                             + "closed it follows the schedule below instead. Brightness changed with the "
-                             + "monitor\u{2019}s own buttons can\u{2019}t be seen and may be overridden. "
-                             + "Displays in a group are left out \u{2014} their group drives them instead.")
+                        Text(String(localized: "The monitor’s real backlight follows the built-in panel — which macOS already adjusts from the ambient light sensor — over DDC. Moving a slider teaches it your preferred offset and pauses it for a minute. With the lid closed it follows the schedule below instead. Brightness changed with the monitor’s own buttons can’t be seen and may be overridden. Displays in a group are left out — their group drives them instead."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -579,10 +550,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Warm the monitor\u{2019}s colours in the evening")
-                        Text("Switches the monitor\u{2019}s hardware colour preset in the evening and back "
-                             + "each morning \u{2014} reducing blue light at the panel level, on top of Night "
-                             + "Shift\u{2019}s software tint. Follows Night Shift\u{2019}s own on/off state when "
-                             + "readable (best effort); otherwise the schedule below decides.")
+                        Text(String(localized: "Switches the monitor’s hardware colour preset in the evening and back each morning — reducing blue light at the panel level, on top of Night Shift’s software tint. Follows Night Shift’s own on/off state when readable (best effort); otherwise the schedule below decides."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -602,11 +570,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Follow the sun\u{2019}s position (Location Mode)")
-                        Text("Drives brightness from the sun\u{2019}s elevation at the location set "
-                             + "below \u{2014} dim near dawn/dusk, full once the sun is well up. A "
-                             + "better lid-closed fallback than the flat schedule; the built-in "
-                             + "mirror and ambient sensor still take priority when available, and "
-                             + "Clock Mode\u{2019}s explicit schedule always wins.")
+                        Text(String(localized: "Drives brightness from the sun’s elevation at the location set below — dim near dawn/dusk, full once the sun is well up. A better lid-closed fallback than the flat schedule; the built-in mirror and ambient sensor still take priority when available, and Clock Mode’s explicit schedule always wins."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -653,11 +617,7 @@ private struct HealthSection: View {
                         }
                         .fixedSize()
                     }
-                    Text("Brightness intelligence, best available first: built-in display active \u{2192} "
-                         + "mirror its light-sensor level · built-in off but lid open \u{2192} read the "
-                         + "ambient light sensor directly · lid closed \u{2192} this schedule (day/night "
-                         + "levels, ramped). Warmth uses the schedule whenever Night Shift isn\u{2019}t "
-                         + "readable.")
+                    Text(String(localized: "Brightness intelligence, best available first: built-in display active → mirror its light-sensor level · built-in off but lid open → read the ambient light sensor directly · lid closed → this schedule (day/night levels, ramped). Warmth uses the schedule whenever Night Shift isn’t readable."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
 
@@ -675,8 +635,7 @@ private struct HealthSection: View {
                 Toggle(isOn: $model.experimentalRotationEnabled) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Experimental display rotation")
-                        Text("Rotate displays via a private API. Off by default; runs through a safety-checked, "
-                             + "isolated helper with automatic rollback, and is excluded from App Store builds.")
+                        Text(String(localized: "Rotate displays via a private API. Off by default; runs through a safety-checked, isolated helper with automatic rollback, and is excluded from App Store builds."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -689,9 +648,7 @@ private struct HealthSection: View {
                 )) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("XDR Brightness")
-                        Text("Unlock the built-in XDR panel\u{2019}s full brightness for SDR content. "
-                             + "Experimental: HDR content will look clipped while boosted, and sustained "
-                             + "max brightness increases panel temperature. Never persists past quit.")
+                        Text(String(localized: "Unlock the built-in XDR panel’s full brightness for SDR content. Experimental: HDR content will look clipped while boosted, and sustained max brightness increases panel temperature. Never persists past quit."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -723,7 +680,7 @@ private struct HealthSection: View {
             .padding(ODSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .navigationTitle("Health & Recovery")
+        .navigationTitle(String(localized: "Health & Recovery"))
     }
 }
 
@@ -778,20 +735,17 @@ private struct XDRPowerAutomationRows: View {
             )) {
                 Text("Bring the boost back when power returns")
             }
-            Text("The boost is the biggest single draw on the battery, so these switch it off for "
-                 + "you. The first three are conditions \u{2014} when they all clear, the last one "
-                 + "puts the exact brightness you had back, unless you\u{2019}ve changed it "
-                 + "yourself since. The timer isn\u{2019}t: time spent is spent.")
+            Text(String(localized: "The boost is the biggest single draw on the battery, so these switch it off for you. The first three are conditions — when they all clear, the last one puts the exact brightness you had back, unless you’ve changed it yourself since. The timer isn’t: time spent is spent."))
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(.leading, ODSpacing.lg)
     }
 
-    /// "30 min" / "1 hour" / "2 hours" — minutes below an hour, whole hours above.
+    /// "30 min" / String(localized: "1 hour") / "2 hours" — minutes below an hour, whole hours above.
     private static func durationLabel(_ minutes: Int) -> String {
-        guard minutes >= 60 else { return "\(minutes) min" }
+        guard minutes >= 60 else { return String(localized: "\(minutes) min") }
         let hours = minutes / 60
-        return hours == 1 ? "1 hour" : "\(hours) hours"
+        return hours == 1 ? String(localized: "1 hour") : String(localized: "\(hours) hours")
     }
 }
 
@@ -814,14 +768,14 @@ private struct AboutSection: View {
             .padding(ODSpacing.lg)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .navigationTitle("About")
+        .navigationTitle(String(localized: "About"))
     }
 }
 
 /// App icon, name, and running version/build — the same bundle-info source `AboutView` reads.
 private struct AppIdentityRow: View {
     var body: some View {
-        ODRow("OpenDisplay", secondary: "Version \(AboutView.version) (build \(AboutView.build))") {
+        ODRow("OpenDisplay", secondary: String(localized: "Version \(AboutView.version) (build \(AboutView.build))")) {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable().frame(width: 28, height: 28)
                 .accessibilityHidden(true)
@@ -835,7 +789,7 @@ private struct AppIdentityRow: View {
 /// The check-for-updates affordance, reusing the same `UpdateCheckStatusView` the About window shows.
 private struct UpdateCheckRow: View {
     var body: some View {
-        ODRow("Updates") {
+        ODRow(String(localized: "Updates")) {
             EmptyView()
         } trailing: {
             UpdateCheckStatusView()
@@ -853,7 +807,7 @@ private struct ProjectLinkRow: View {
         } trailing: {
             Image(systemName: "arrow.up.right").foregroundStyle(.secondary)
         }
-        .accessibilityHint("Opens in your browser")
+        .accessibilityHint(String(localized: "Opens in your browser"))
     }
 }
 
@@ -948,10 +902,7 @@ private struct ClockModeCard: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Follow a brightness schedule")
-                    Text("Sets external-display brightness at times you choose \u{2014} fixed clock "
-                         + "times or solar anchors (sunrise, solar noon, sunset) with a per-anchor "
-                         + "offset \u{2014} gliding between points. Changes are silent (no HUD). When "
-                         + "Adaptive brightness sync is also on, this explicit schedule wins.")
+                    Text(String(localized: "Sets external-display brightness at times you choose — fixed clock times or solar anchors (sunrise, solar noon, sunset) with a per-anchor offset — gliding between points. Changes are silent (no HUD). When Adaptive brightness sync is also on, this explicit schedule wins."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -969,8 +920,7 @@ private struct ClockScheduleList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ODSpacing.sm) {
             if model.settings.clockScheduleEntries.isEmpty {
-                Text("No schedule points yet. Add one below \u{2014} for example \u{201C}70% thirty "
-                     + "minutes before sunrise\u{201D}.")
+                Text(String(localized: "No schedule points yet. Add one below — for example “70% thirty minutes before sunrise”."))
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 ODCard {
@@ -1038,8 +988,8 @@ private struct ClockScheduleEntryRow: View {
 
     private var offsetLabel: String {
         let minutes = entry.offsetMinutes
-        if minutes == 0 { return "at the anchor" }
-        return minutes < 0 ? "\(-minutes) min before" : "\(minutes) min after"
+        if minutes == 0 { return String(localized: "at the anchor") }
+        return minutes < 0 ? String(localized: "\(-minutes) min before") : String(localized: "\(minutes) min after")
     }
 
     private var anchorBinding: Binding<ScheduleAnchor> {
@@ -1093,10 +1043,9 @@ private struct ClockLocationRow: View {
 
     private var locationCaption: String {
         if model.settings.clockManualLocation == nil {
-            return "Sunrise / noon / sunset anchors need a location. Time anchors work without one."
+            return String(localized: "Sunrise / noon / sunset anchors need a location. Time anchors work without one.")
         }
-        return "Solar anchors use this location. \u{201C}Use current location\u{201D} fills it "
-            + "from Core Location."
+        return String(localized: "Solar anchors use this location. “Use current location” fills it from Core Location.")
     }
 
     private var latitudeBinding: Binding<Double> {
@@ -1124,7 +1073,7 @@ private struct AppPresetsCard: View {
         VStack(alignment: .leading, spacing: ODSpacing.sm) {
             HStack(spacing: 8) {
                 Text("App Presets").font(.title3)
-                ODBadge("Labs", tone: .orange)
+                ODBadge(String(localized: "Labs"), tone: .orange)
             }
             Toggle(isOn: Binding(
                 get: { model.settings.appPresetsEnabled },
@@ -1132,10 +1081,7 @@ private struct AppPresetsCard: View {
             )) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Switch a display preset when an app comes to the front")
-                    Text("When a chosen app becomes frontmost, its display\u{2019}s brightness \u{2014} and "
-                         + "optionally contrast and colour preset \u{2014} switch to the values you set, and "
-                         + "restore when the app leaves. Changes are silent (no HUD) and pause Adaptive "
-                         + "Display on those displays while the preset is active.")
+                    Text(String(localized: "When a chosen app becomes frontmost, its display’s brightness — and optionally contrast and colour preset — switch to the values you set, and restore when the app leaves. Changes are silent (no HUD) and pause Adaptive Display on those displays while the preset is active."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -1152,8 +1098,7 @@ private struct AppPresetList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: ODSpacing.sm) {
             if model.settings.appPresets.isEmpty {
-                Text("No app presets yet. Add one below \u{2014} for example \u{201C}dim to 40% when "
-                     + "Final Cut is in front\u{201D}.")
+                Text(String(localized: "No app presets yet. Add one below — for example “dim to 40% when Final Cut is in front”."))
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 ODCard {

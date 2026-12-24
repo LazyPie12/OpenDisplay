@@ -18,12 +18,12 @@ struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 4) {
             header
             revertBanner
-            ODSectionLabel("Displays")
+            ODSectionLabel(String(localized: "Displays"))
             content
             if model.isDegraded {
                 ODInlineBanner(tone: .orange, systemImage: "exclamationmark.triangle.fill",
-                               title: "Some providers are unavailable",
-                               message: "Open Diagnostics in Settings to see which routes are degraded.")
+                               title: String(localized: "Some providers are unavailable"),
+                               message: String(localized: "Open Diagnostics in Settings to see which routes are degraded."))
                     .padding(.horizontal, 2).padding(.top, 2)
             }
             ODDivider().padding(.vertical, 4)
@@ -44,8 +44,8 @@ struct MenuBarView: View {
         if let pending = model.pendingRevert {
             VStack(alignment: .leading, spacing: 6) {
                 ODInlineBanner(tone: .orange, systemImage: "clock.arrow.circlepath",
-                               title: "Keep these display settings?",
-                               message: "\(pending.message). Reverting in \(pending.secondsRemaining)s…")
+                               title: String(localized: "Keep these display settings?"),
+                               message: String(localized: "\(pending.message). Reverting in \(pending.secondsRemaining)s…"))
                 HStack(spacing: 8) {
                     Button("Keep") { model.confirmArrangementChange() }
                         .keyboardShortcut(.defaultAction)
@@ -128,11 +128,11 @@ struct MenuBarView: View {
 
     private var toolsSection: some View {
         VStack(spacing: 2) {
-            ODSectionLabel("Tools")
-            MenuActionRow(title: model.busy ? "Reconnecting…" : "Reconnect all",
+            ODSectionLabel(String(localized: "Tools"))
+            MenuActionRow(title: model.busy ? String(localized: "Reconnecting…") : String(localized: "Reconnect all"),
                           systemImage: "arrow.triangle.2.circlepath", showChevron: false,
                           enabled: !model.busy) { Task { await model.reconnectAll() } }
-            MenuActionRow(title: "Displays & arrangement…", systemImage: "rectangle.3.group",
+            MenuActionRow(title: String(localized: "Displays & arrangement…"), systemImage: "rectangle.3.group",
                           showChevron: true) { showSettings() }
             updatesRow
         }
@@ -144,7 +144,7 @@ struct MenuBarView: View {
     /// badge come from `SoftwareUpdatePolicy` so this row and the About window can't drift apart.
     private var updatesRow: some View {
         let presentation = SoftwareUpdatePolicy.presentation(for: model.updatePhase)
-        return MenuActionRow(title: presentation.title, systemImage: presentation.systemImage,
+        return MenuActionRow(title: NSLocalizedString(presentation.title, comment: "Update status"), systemImage: presentation.systemImage,
                              badge: presentation.badge, showChevron: false,
                              enabled: !presentation.showsProgress) { model.checkForUpdates() }
     }
@@ -176,9 +176,12 @@ private struct DisplayCard: View {
             if isExpanded && display.isActive {
                 brightnessRow
                 if let volume = model.ddcControl(.volume, for: display) { volumeRow(volume) }
+                #if !PUBLIC_API_ONLY
+                InputSourceRow(display: display)
+                #endif
                 chipRow
                 quickActions
-                MenuActionRow(title: "Display settings…", systemImage: "slider.horizontal.3",
+                MenuActionRow(title: String(localized: "Display settings…"), systemImage: "slider.horizontal.3",
                               showChevron: true) { onOpenSettings() }
             }
         }
@@ -226,18 +229,18 @@ private struct DisplayCard: View {
     }
 
     private var subtitle: String {
-        guard display.isActive else { return "Inactive" }
+        guard display.isActive else { return String(localized: "Inactive") }
         guard let mode = display.mode else { return "—" }
         return "\(mode.pointWidth) × \(mode.pointHeight) · \(Int(mode.refreshHz.rounded())) Hz"
     }
 
     @ViewBuilder private var trailingBadge: some View {
         if model.isBlackedOut(display) {
-            ODBadge("Blacked Out", tone: .neutral)
+            ODBadge(String(localized: "Blacked Out"), tone: .neutral)
         } else if display.isMain {
-            ODBadge("Main", tone: .accent, solid: true)
+            ODBadge(String(localized: "Main"), tone: .accent, solid: true)
         } else if display.isMirrored {
-            ODBadge("Mirrored")
+            ODBadge(String(localized: "Mirrored"))
         } else if display.isActive {
             ODDot(ODColor.connected)
         }
@@ -251,7 +254,7 @@ private struct DisplayCard: View {
                     value: Binding(get: { Double(model.brightness[id] ?? 0.5) },
                                    set: { model.setBrightness(Float($0), for: display) }),
                     valueText: "\(Int(((model.brightness[id] ?? 0.5) * 100).rounded()))%",
-                    accessibilityLabel: "Brightness")
+                    accessibilityLabel: String(localized: "Brightness"))
                 if model.xdrCapable(display) { xdrBoostToggle }
             }
             ForEach(brightnessCaptions, id: \.self) { caption in
@@ -282,7 +285,7 @@ private struct DisplayCard: View {
         .buttonStyle(.plain)
         .help("XDR boost — drive SDR content to 2× the panel's normal maximum")
         .accessibilityLabel("XDR boost")
-        .accessibilityValue((model.xdrBoostFraction[id] ?? 0) > 0 ? "on" : "off")
+        .accessibilityValue((model.xdrBoostFraction[id] ?? 0) > 0 ? String(localized: "on") : String(localized: "off"))
     }
 
     private func volumeRow(_ volume: Float) -> some View {
@@ -291,7 +294,7 @@ private struct DisplayCard: View {
             value: Binding(get: { Double(model.ddcControl(.volume, for: display) ?? volume) },
                            set: { model.setHardwareControl(.volume, Float($0), for: display) }),
             valueText: "\(Int((volume * 100).rounded()))%",
-            accessibilityLabel: "Volume")
+            accessibilityLabel: String(localized: "Volume"))
     }
 
     private var chipRow: some View {
@@ -300,7 +303,7 @@ private struct DisplayCard: View {
                 ODChip("\(mode.pointWidth) × \(mode.pointHeight)", systemImage: "rectangle.on.rectangle",
                        action: onOpenSettings)
                 ODChip("\(Int(mode.refreshHz.rounded())) Hz", systemImage: "timer", action: onOpenSettings)
-                if mode.isHiDPI { ODChip("Retina", on: true) }
+                if mode.isHiDPI { ODChip(String(localized: "Retina"), on: true) }
             }
             if model.currentRotation(for: display) != 0 {
                 ODChip("\(model.currentRotation(for: display))°", systemImage: "rotate.right",
@@ -314,21 +317,21 @@ private struct DisplayCard: View {
     private var quickActions: some View {
         HStack(spacing: 6) {
             if !display.isMain {
-                ODQuickAction("Set as Main", systemImage: "star", enabled: !model.busy) {
+                ODQuickAction(String(localized: "Set as Main"), systemImage: "star", enabled: !model.busy) {
                     // Close the pop-out first so set-main relocating the menu bar can't displace it.
                     NotificationCenter.default.post(name: .openDisplayDismissMenu, object: nil)
                     Task { await model.setMain(for: display) }
                 }
             }
-            ODQuickAction(model.isBlackedOut(display) ? "Restore" : "Black Out",
+            ODQuickAction(model.isBlackedOut(display) ? String(localized: "Restore") : String(localized: "Black Out"),
                           systemImage: model.isBlackedOut(display) ? "sun.max.fill" : "moon.fill") {
                 model.toggleBlackOut(for: display)
             }
-            ODQuickAction(model.isFaceLightActive(display) ? "Restore" : "FaceLight",
+            ODQuickAction(model.isFaceLightActive(display) ? String(localized: "Restore") : String(localized: "FaceLight"),
                           systemImage: model.isFaceLightActive(display) ? "video.slash.fill" : "video.fill") {
                 model.toggleFaceLight(for: display)
             }
-            ODQuickAction("Turn Off", systemImage: "power", tone: .red,
+            ODQuickAction(String(localized: "Turn Off"), systemImage: "power", tone: .red,
                           enabled: !model.busy && model.activeDisplayCount > 1) {
                 Task { await model.setDisplayActive(false, for: display) }
             }
@@ -366,7 +369,7 @@ private struct OfflineDisplayCard: View {
             Button {
                 Task { await model.reconnectOffline(offline) }
             } label: {
-                Label(offline.reconnectFailedAt == nil ? "Reconnect" : "Try again",
+                Label(offline.reconnectFailedAt == nil ? String(localized: "Reconnect") : String(localized: "Try again"),
                       systemImage: "arrow.triangle.2.circlepath").font(.system(size: 11))
             }
             .buttonStyle(.bordered).controlSize(.small).disabled(model.busy)
@@ -397,7 +400,7 @@ private struct MenuActionRow: View {
                 Text(title).font(.system(size: 13)).foregroundStyle(active ? .primary : .secondary)
                 Spacer()
                 if soon {
-                    ODBadge("Soon")
+                    ODBadge(String(localized: "Soon"))
                 } else if let badge {
                     ODBadge(badge, tone: .accent, solid: true)
                 } else if showChevron {

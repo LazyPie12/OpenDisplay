@@ -20,8 +20,8 @@ struct DisplayDetailView: View {
                     // Timed auto-revert prompt for a change made here in Settings (Issue 6).
                     VStack(alignment: .leading, spacing: 6) {
                         ODInlineBanner(tone: .orange, systemImage: "clock.arrow.circlepath",
-                                       title: "Keep these display settings?",
-                                       message: "\(pending.message). Reverting in \(pending.secondsRemaining)s…")
+                                       title: String(localized: "Keep these display settings?"),
+                                       message: String(localized: "\(pending.message). Reverting in \(pending.secondsRemaining)s…"))
                         HStack(spacing: 8) {
                             Button("Keep") { model.confirmArrangementChange() }
                                 .keyboardShortcut(.defaultAction)
@@ -55,7 +55,6 @@ struct DisplayDetailView: View {
             if display.displayClass != .builtIn {
                 await model.refreshHardwareControls(for: display)
                 await model.refreshColorPreset(for: display)
-                await model.refreshInputSource(for: display)
             }
         }
     }
@@ -103,9 +102,9 @@ private struct ResolutionCard: View {
     }
 
     var body: some View {
-        ODCard(title: "Resolution",
-               footnote: "Scaled resolutions use HiDPI (Retina) rendering for crisper text.") {
-            ODRow("Resolution") {
+        ODCard(title: String(localized: "Resolution"),
+               footnote: String(localized: "Scaled resolutions use HiDPI (Retina) rendering for crisper text.")) {
+            ODRow(String(localized: "Resolution")) {
                 if resolutions.count > 1 {
                     HStack(spacing: 8) {
                         Slider(
@@ -131,7 +130,7 @@ private struct ResolutionCard: View {
             if resolutions.count > 1, let mode = display.mode {
                 // Favourite resolutions (Batch-2 #3): star the current mode + quick-recall the rest.
                 ODDivider()
-                ODRow("Favorites") {
+                ODRow(String(localized: "Favorites")) {
                     HStack(spacing: 6) {
                         Button {
                             model.toggleFavoriteResolution(mode, for: display)
@@ -155,7 +154,7 @@ private struct ResolutionCard: View {
             }
             if rates.count > 1, let mode = display.mode {
                 ODDivider()
-                ODRow("Refresh rate") {
+                ODRow(String(localized: "Refresh rate")) {
                     Menu("\(Int(mode.refreshHz.rounded())) Hz") {
                         ForEach(rates, id: \.self) { hz in
                             Button("\(Int(hz.rounded())) Hz") { Task { await model.setRefresh(hz, for: display) } }
@@ -166,7 +165,7 @@ private struct ResolutionCard: View {
             }
             if hiDPIAvailable, let mode = display.mode {
                 ODDivider()
-                ODRow("Retina (HiDPI)") {
+                ODRow(String(localized: "Retina (HiDPI)")) {
                     Toggle("", isOn: Binding(get: { mode.isHiDPI },
                                              set: { on in Task { await model.setHiDPI(on, for: display) } }))
                         .labelsHidden().toggleStyle(.switch).controlSize(.small)
@@ -224,8 +223,8 @@ private struct AppearanceCard: View {
     }
 
     var body: some View {
-        ODCard(title: "Appearance") {
-            ODRow("Colour temperature") {
+        ODCard(title: String(localized: "Appearance")) {
+            ODRow(String(localized: "Colour temperature")) {
                 HStack(spacing: 8) {
                     Image(systemName: "thermometer.sun").font(.system(size: 11)).foregroundStyle(.orange)
                     Slider(value: Binding(get: { Double(temperature) },
@@ -234,16 +233,16 @@ private struct AppearanceCard: View {
                         .frame(width: 140)
                     Image(systemName: "thermometer.snowflake").font(.system(size: 11)).foregroundStyle(.cyan)
                     Text(model.colorTemperature[display.recordID] == nil
-                         ? "Native" : "\(Int(temperature)) K")
+                         ? String(localized: "Native") : "\(Int(temperature)) K")
                         .font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
                         .frame(width: 48, alignment: .trailing)
                 }
             }
             ODDivider()
-            ODRow("Rotation") {
+            ODRow(String(localized: "Rotation")) {
                 if model.rotationWritable {
                     HStack(spacing: 6) {
-                        ODBadge("Experimental", tone: .orange)
+                        ODBadge(String(localized: "Experimental"), tone: .orange)
                         Menu("\(model.currentRotation(for: display))°") {
                             ForEach([0, 90, 180, 270], id: \.self) { deg in
                                 Button("\(deg)°") { Task { await model.setRotation(deg, for: display) } }
@@ -257,7 +256,7 @@ private struct AppearanceCard: View {
             }
             if display.displayClass != .builtIn {
                 ODDivider()
-                ODRow("Colour mode") {
+                ODRow(String(localized: "Colour mode")) {
                     // Offer only the preset codes the panel advertises (VCP 0x14 is a non-continuous
                     // enum); a contiguous 1...max guess offers codes the monitor silently ignores.
                     // NOTE: capabilities are only populated by an explicit read (the 0xF3 read can
@@ -267,7 +266,7 @@ private struct AppearanceCard: View {
                     HStack(spacing: 8) {
                         #if !PUBLIC_API_ONLY
                         if model.ddcCapabilities[display.recordID] == nil {
-                            Button(detectingModes ? "Detecting…" : "Detect…") { detectModes() }
+                            Button(detectingModes ? String(localized: "Detecting…") : String(localized: "Detect…")) { detectModes() }
                                 .buttonStyle(.link).controlSize(.small)
                                 .disabled(detectingModes)
                                 .help("Ask the monitor which colour modes it supports")
@@ -287,19 +286,18 @@ private struct AppearanceCard: View {
                     }
                 }
                 if model.ddcWriteWasIgnored(0x14, for: display), let current = model.colorPreset[display.recordID] {
-                    secondaryNote("The monitor stayed on \(model.presetName(current)).")
+                    secondaryNote(String(localized: "The monitor stayed on \(model.presetName(current))."))
                 }
                 #if !PUBLIC_API_ONLY
                 if detectFoundNothing {
-                    secondaryNote("No capabilities reported")
+                    secondaryNote(String(localized: "No capabilities reported"))
                 } else if model.ddcCapabilities[display.recordID] == nil {
-                    secondaryNote("Detecting asks the monitor which modes it supports. A few monitors stop "
-                                  + "answering DDC afterwards until power-cycled.")
+                    secondaryNote(String(localized: "Detecting asks the monitor which modes it supports. A few monitors stop answering DDC afterwards until power-cycled."))
                 }
                 #endif
             }
             ODDivider()
-            ODRow("Colour profile") {
+            ODRow(String(localized: "Colour profile")) {
                 if model.colorProfileControllable[display.recordID] == true {
                     Menu(model.colorProfileName[display.recordID] ?? "—") {
                         Button("Factory Default") { Task { await model.resetColorProfile(for: display) } }
@@ -353,14 +351,14 @@ private struct ControlsCard: View {
     @State private var resetting = false
 
     /// Shown under a slider whose last write the panel answered with a different value.
-    private static let ignoredNote = "The monitor ignored this change. Its picture mode may lock this setting."
+    private static let ignoredNote = String(localized: "The monitor ignored this change. Its picture mode may lock this setting.")
 
     var body: some View {
-        ODCard(title: "Controls",
-               footnote: "Hardware controls sent over DDC/CI. Availability depends on the monitor.") {
+        ODCard(title: String(localized: "Controls"),
+               footnote: String(localized: "Hardware controls sent over DDC/CI. Availability depends on the monitor.")) {
             // Brightness first, and always: it has a software fallback, so it's usable even on a
             // panel that reports none of the DDC extras below. Same model funnel as the popover.
-            ODRow("Brightness", secondary: model.brightnessCaption(for: display)) {
+            ODRow(String(localized: "Brightness"), secondary: model.brightnessCaption(for: display)) {
                 sliderWithReadout(level: model.brightness[display.recordID] ?? 1) { value in
                     model.setBrightness(value, for: display)
                 }
@@ -369,7 +367,7 @@ private struct ControlsCard: View {
             ODDivider()
             let controls = HardwareControl.allCases.filter { model.ddcControl($0, for: display) != nil }
             if controls.isEmpty {
-                ODRow("No other adjustable hardware controls reported") {}
+                ODRow(String(localized: "No other adjustable hardware controls reported")) {}
                 // A panel that answers nothing usually isn't DDC-less — its scaler's DDC channel is
                 // often just stuck (a state that survives display sleep; only its own power button
                 // clears it). Say so, or "unsupported" reads as a dead feature the user can't act on.
@@ -403,27 +401,21 @@ private struct ControlsCard: View {
             }
             #endif
             ODDivider()
-            ODRow("Input source") {
-                Menu(model.inputSource[display.recordID].map { model.inputName($0) } ?? "—") {
-                    ForEach(AppModel.standardInputs, id: \.code) { input in
-                        Button(input.name) { model.setInputSource(input.code, for: display) }
-                    }
-                }
-                .menuStyle(.borderlessButton).fixedSize()
-            }
-            ODDivider()
-            ODRow("Power", secondary: "Some displays can't wake over DDC once off") {
+            #if !PUBLIC_API_ONLY
+            InputSourceRow(display: display)
+            #endif
+            ODRow(String(localized: "Power"), secondary: String(localized: "Some displays can't wake over DDC once off")) {
                 Menu("Set…") {
                     ForEach(DDCPowerMode.allCases, id: \.self) { mode in
-                        Button(mode.label) { model.setPowerMode(mode, for: display) }
+                        Button(NSLocalizedString(mode.label, comment: "Monitor power")) { model.setPowerMode(mode, for: display) }
                     }
                 }
                 .menuStyle(.borderlessButton).fixedSize()
             }
             #if !PUBLIC_API_ONLY
             ODDivider()
-            ODRow("Reset to defaults", secondary: "Restores the monitor's factory settings") {
-                Button(resetting ? "Resetting…" : "Reset to defaults…") { confirmingReset = true }
+            ODRow(String(localized: "Reset to defaults"), secondary: String(localized: "Restores the monitor's factory settings")) {
+                Button(resetting ? String(localized: "Resetting…") : String(localized: "Reset to defaults…")) { confirmingReset = true }
                     .controlSize(.small)
                     .disabled(resetting)
             }
@@ -440,9 +432,7 @@ private struct ControlsCard: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("The monitor restores its factory settings — brightness, contrast, colour mode, and "
-                 + "anything else it resets. OpenDisplay also clears its software dimming and colour "
-                 + "temperature for this display.")
+            Text(String(localized: "The monitor restores its factory settings — brightness, contrast, colour mode, and anything else it resets. OpenDisplay also clears its software dimming and colour temperature for this display."))
         }
     }
 
@@ -479,20 +469,17 @@ private struct DimmingCard: View {
     private var footnote: String {
         switch model.settings.dimmingMethod {
         case .gamma:
-            return "Software gamma dim, applied on top of brightness. Works on any display, "
-                + "including below the hardware minimum."
+            return String(localized: "Software gamma dim, applied on top of brightness. Works on any display, including below the hardware minimum.")
         case .overlay:
-            return "A black overlay at adjustable opacity, applied on top of brightness. Works on "
-                + "any display; the menu bar stays visible so you can always find your way back."
+            return String(localized: "A black overlay at adjustable opacity, applied on top of brightness. Works on any display; the menu bar stays visible so you can always find your way back.")
         case .combined:
-            return "Gamma dim first, then a black overlay on top \u{2014} darker than either method "
-                + "alone, and still never fully black."
+            return String(localized: "Gamma dim first, then a black overlay on top — darker than either method alone, and still never fully black.")
         }
     }
 
     var body: some View {
-        ODCard(title: "Dimming", footnote: footnote) {
-            ODRow("Software dimming") {
+        ODCard(title: String(localized: "Dimming"), footnote: footnote) {
+            ODRow(String(localized: "Software dimming")) {
                 HStack(spacing: 8) {
                     Slider(value: Binding(get: { Double(model.softwareDim[display.recordID] ?? 1) },
                                           set: { model.setSoftwareDim(Float($0), for: display) }), in: range)
@@ -502,7 +489,7 @@ private struct DimmingCard: View {
                         .frame(width: 34, alignment: .trailing)
                 }
             }
-            ODRow("Method") {
+            ODRow(String(localized: "Method")) {
                 Picker("", selection: Binding(
                     get: { model.settings.dimmingMethod },
                     set: { model.setDimmingMethod($0) })) {
@@ -523,8 +510,8 @@ private struct UseAsCard: View {
     let display: DisplayObservation
 
     var body: some View {
-        ODCard(title: "Use as") {
-            ODRow("Use as main display", secondary: "Menu bar and Dock appear here") {
+        ODCard(title: String(localized: "Use as")) {
+            ODRow(String(localized: "Use as main display"), secondary: String(localized: "Menu bar and Dock appear here")) {
                 Toggle("", isOn: Binding(get: { display.isMain },
                                          set: { on in if on { Task { await model.setMain(for: display) } } }))
                     .labelsHidden().toggleStyle(.switch).controlSize(.small)
@@ -532,14 +519,14 @@ private struct UseAsCard: View {
             }
             if !display.isMain {
                 ODDivider()
-                ODRow("Mirror to main display") {
+                ODRow(String(localized: "Mirror to main display")) {
                     Toggle("", isOn: Binding(get: { display.isMirrored },
                                              set: { on in Task { await model.setMirrored(on, for: display) } }))
                         .labelsHidden().toggleStyle(.switch).controlSize(.small).disabled(model.busy)
                 }
             }
             ODDivider()
-            ODRow("Turn display off", secondary: "Logical disconnect — reconnectable") {
+            ODRow(String(localized: "Turn display off"), secondary: String(localized: "Logical disconnect — reconnectable")) {
                 Button("Turn Off", role: .destructive) {
                     Task { await model.setDisplayActive(false, for: display) }
                 }
@@ -558,8 +545,8 @@ private struct IdentityCard: View {
     @State private var alias = ""
 
     var body: some View {
-        ODCard(title: "Name") {
-            ODRow("Display name") {
+        ODCard(title: String(localized: "Name")) {
+            ODRow(String(localized: "Display name")) {
                 TextField(model.displayName(for: display), text: $alias)
                     .textFieldStyle(.roundedBorder).frame(width: 200)
                     .onSubmit { Task { await model.setAlias(alias, for: display) } }
@@ -576,7 +563,7 @@ private struct InformationCard: View {
     let display: DisplayObservation
 
     var body: some View {
-        ODCard(title: "Information") {
+        ODCard(title: String(localized: "Information")) {
             let info = model.displayInfo(for: display)
             ForEach(Array(info.enumerated()), id: \.element.label) { index, item in
                 if index > 0 { ODDivider() }

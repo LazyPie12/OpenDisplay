@@ -28,12 +28,12 @@ enum HardwareControl: CaseIterable, Hashable {
     }
     var label: String {
         switch self {
-        case .contrast: return "Contrast"
-        case .volume: return "Volume"
-        case .sharpness: return "Sharpness"
-        case .redGain: return "Red gain"
-        case .greenGain: return "Green gain"
-        case .blueGain: return "Blue gain"
+        case .contrast: return String(localized: "Contrast")
+        case .volume: return String(localized: "Volume")
+        case .sharpness: return String(localized: "Sharpness")
+        case .redGain: return String(localized: "Red gain")
+        case .greenGain: return String(localized: "Green gain")
+        case .blueGain: return String(localized: "Blue gain")
         }
     }
     var icon: String {
@@ -59,8 +59,8 @@ enum BrightnessMethod: String, Hashable {
     var caption: String? {
         switch self {
         case .native: return nil
-        case .hardware: return "Hardware · DDC"
-        case .software: return "Software · gamma"
+        case .hardware: return String(localized: "Hardware · DDC")
+        case .software: return String(localized: "Software · gamma")
         }
     }
 }
@@ -89,7 +89,7 @@ enum FeatureFlags {
 @MainActor
 final class AppModel: ObservableObject {
     @Published private(set) var displays: [DisplayObservation] = []
-    @Published private(set) var statusText = "Scanning…"
+    @Published private(set) var statusText = String(localized: "Scanning…")
     @Published private(set) var busy = false
     @Published private(set) var diagnostics: [DisplayDiagnostic] = []
     @Published private(set) var phase: DisplayLoadPhase = .scanning
@@ -152,8 +152,8 @@ final class AppModel: ObservableObject {
     /// menu offers the advertised codes (or a bounded 1...max guess) and labels the standard ones,
     /// falling back to "Preset N".
     static let presetNames: [Int: String] = [
-        1: "sRGB", 2: "Display native", 3: "4000K", 4: "5000K", 5: "6500K",
-        6: "7500K", 7: "8200K", 8: "9300K", 9: "10000K", 10: "11500K", 11: "User 1", 12: "User 2",
+        1: "sRGB", 2: String(localized: "Display native"), 3: "4000K", 4: "5000K", 5: "6500K",
+        6: "7500K", 7: "8200K", 8: "9300K", 9: "10000K", 10: "11500K", 11: String(localized: "User 1"), 12: String(localized: "User 2"),
     ]
     func presetName(_ code: Int) -> String { Self.presetNames[code] ?? "Preset \(code)" }
 
@@ -163,7 +163,7 @@ final class AppModel: ObservableObject {
 
     /// Human label for a DDC input code, or "Code N" if non-standard.
     func inputName(_ code: Int) -> String {
-        Self.standardInputs.first { $0.code == code }?.name ?? "Code \(code)"
+        Self.standardInputs.first { $0.code == code }?.name ?? String(localized: "Code \(code)")
     }
 
     /// A display OpenDisplay turned off — remembered (and persisted) so it stays visible and
@@ -1052,23 +1052,23 @@ final class AppModel: ObservableObject {
     func displayInfo(for observation: DisplayObservation) -> [(label: String, value: String)] {
         guard let cgID = observation.cgDisplayID else { return [] }
         var info: [(String, String)] = [
-            ("Name", displayName(for: observation)),
-            ("Type", observation.displayClass == .builtIn ? "Built-in" : "External"),
+            (String(localized: "Name"), displayName(for: observation)),
+            (String(localized: "Type"), observation.displayClass == .builtIn ? String(localized: "Built-in") : String(localized: "External")),
         ]
         let vendor = CGDisplayVendorNumber(cgID)
         let model = CGDisplayModelNumber(cgID)
         let serial = CGDisplaySerialNumber(cgID)
-        if vendor != 0, vendor != 0xFFFF_FFFF { info.append(("Vendor", String(vendor))) }
-        if model != 0, model != 0xFFFF_FFFF { info.append(("Model", String(model))) }
-        if serial != 0 { info.append(("Serial", String(serial))) }
+        if vendor != 0, vendor != 0xFFFF_FFFF { info.append((String(localized: "Vendor"), String(vendor))) }
+        if model != 0, model != 0xFFFF_FFFF { info.append((String(localized: "Model"), String(model))) }
+        if serial != 0 { info.append((String(localized: "Serial"), String(serial))) }
         if let mode = observation.mode {
-            info.append(("Native", "\(mode.pixelWidth) × \(mode.pixelHeight)"))
-            info.append(("Refresh", "\(Int(mode.refreshHz.rounded())) Hz"))
+            info.append((String(localized: "Native"), "\(mode.pixelWidth) × \(mode.pixelHeight)"))
+            info.append((String(localized: "Refresh"), "\(Int(mode.refreshHz.rounded())) Hz"))
         }
         let size = CGDisplayScreenSize(cgID)
         if size.width > 0, size.height > 0 {
             let inches = (size.width * size.width + size.height * size.height).squareRoot() / 25.4
-            info.append(("Size", String(format: "%.1f-inch", inches)))
+            info.append((String(localized: "Size"), String(format: String(localized: "%.1f-inch"), inches)))
         }
         return info
     }
@@ -1226,7 +1226,7 @@ final class AppModel: ObservableObject {
         }
         // Guard against a no-op republish: the active/total count string is usually unchanged across
         // a refresh, and reassigning @Published fires objectWillChange and re-evaluates every view.
-        let status = "\(snapshot.activeDisplays.count) active · \(snapshot.observations.count) total"
+        let status = String(localized: "\(snapshot.activeDisplays.count) active · \(snapshot.observations.count) total")
         if statusText != status { statusText = status }
         phase = displays.isEmpty ? .empty : .ready
         await resolveRecords(snapshot)
@@ -2019,6 +2019,8 @@ final class AppModel: ObservableObject {
     func refreshInputSource(for observation: DisplayObservation) async {
         #if !PUBLIC_API_ONLY
         let id = observation.recordID
+        let previous = inputSource[id]
+        guard inputSourceWriter[id] == nil else { return }
         let vcp = ExternalDisplayDDC.Feature.inputSource.rawValue
         // Controller before admitProbe — admitProbe spends the periodic recheck token (see
         // refreshBrightness), so it must only run when a probe can actually happen.
@@ -2030,6 +2032,8 @@ final class AppModel: ObservableObject {
             return
         }
         ddcProbe[id, default: DDCProbeTracker()].recordSuccess(vcp)
+        // A menu selection may have completed while the monitor was answering.
+        guard !Task.isCancelled, inputSourceWriter[id] == nil, inputSource[id] == previous else { return }
         inputSource[id] = reading.current
         #endif
     }
@@ -2051,14 +2055,23 @@ final class AppModel: ObservableObject {
 
     #if !PUBLIC_API_ONLY
     private func drainInputSourceWrites(_ id: DisplayRecordID, _ observation: DisplayObservation) async {
-        guard var controller = await ddcController(for: observation) else { inputSourceWriter[id] = nil; return }
+        guard var controller = await ddcController(for: observation) else {
+            guard !Task.isCancelled else { return }
+            inputSourceTarget[id] = nil
+            inputSource[id] = nil
+            inputSourceWriter[id] = nil
+            return
+        }
         var retryAvailable = true
         while let target = inputSourceTarget[id] {
+            guard !Task.isCancelled else { return }
             inputSourceTarget[id] = nil
-            _ = await drainWrite(vcp: ExternalDisplayDDC.Feature.inputSource.rawValue, target, via: &controller,
-                                 retryAvailable: &retryAvailable, observation: observation)
+            let sent = await drainWrite(vcp: ExternalDisplayDDC.Feature.inputSource.rawValue, target,
+                                        via: &controller, retryAvailable: &retryAvailable, observation: observation)
+            guard !Task.isCancelled else { return }
+            if !sent, inputSourceTarget[id] == nil, inputSource[id] == target { inputSource[id] = nil }
         }
-        inputSourceWriter[id] = nil
+        if !Task.isCancelled { inputSourceWriter[id] = nil }
     }
     #endif
 

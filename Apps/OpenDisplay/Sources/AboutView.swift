@@ -25,10 +25,10 @@ struct AboutView: View {
 
     /// The project links AboutView offers, reused verbatim by the Settings → About card.
     static let projectLinks: [AboutLink] = [
-        AboutLink(title: "Website", systemImage: "globe", url: URL(string: repo)!),
-        AboutLink(title: "Release notes", systemImage: "doc.text", url: URL(string: "\(repo)/releases")!),
-        AboutLink(title: "Report an issue", systemImage: "ladybug", url: URL(string: "\(repo)/issues/new")!),
-        AboutLink(title: "License (GPL-3.0)", systemImage: "checkmark.seal",
+        AboutLink(title: String(localized: "Website"), systemImage: "globe", url: URL(string: repo)!),
+        AboutLink(title: String(localized: "Release notes"), systemImage: "doc.text", url: URL(string: "\(repo)/releases")!),
+        AboutLink(title: String(localized: "Report an issue"), systemImage: "ladybug", url: URL(string: "\(repo)/issues/new")!),
+        AboutLink(title: String(localized: "License (GPL-3.0)"), systemImage: "checkmark.seal",
                   url: URL(string: "\(repo)/blob/main/LICENSE")!),
     ]
 
@@ -88,7 +88,7 @@ struct AboutView: View {
             }
         }
         .foregroundStyle(ODColor.accent)
-        .accessibilityHint("Opens in your browser")
+        .accessibilityHint(String(localized: "Opens in your browser"))
     }
 }
 
@@ -101,20 +101,21 @@ struct UpdateCheckStatusView: View {
 
     var body: some View {
         let presentation = SoftwareUpdatePolicy.presentation(for: model.updatePhase)
+        let title = NSLocalizedString(presentation.title, comment: "Update status") + (presentation.badge.map { " · \($0)" } ?? "")
         if presentation.showsProgress {
             HStack(spacing: 6) {
                 ProgressView().controlSize(.small)
-                Text(presentation.combinedTitle).font(.callout).foregroundStyle(.secondary)
+                Text(title).font(.callout).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
         } else {
             Button {
                 model.checkForUpdates()
             } label: {
-                Label(presentation.combinedTitle, systemImage: presentation.systemImage)
+                Label(title, systemImage: presentation.systemImage)
             }
             .controlSize(.small)
-            .accessibilityHint("Checks for a new version, then downloads and installs it")
+            .accessibilityHint(String(localized: "Checks for a new version, then downloads and installs it"))
         }
     }
 }

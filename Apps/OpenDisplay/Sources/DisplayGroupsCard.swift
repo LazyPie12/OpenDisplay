@@ -12,10 +12,8 @@ struct DisplayGroupsCard: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        ODCard(title: "Groups",
-               footnote: "Moving any member\u{2019}s brightness moves the rest, each at its own offset. "
-                       + "Nudging a display right after it follows re-teaches that offset instead of "
-                       + "moving the group. Grouped displays are left out of Adaptive Display.") {
+        ODCard(title: String(localized: "Groups"),
+               footnote: String(localized: "Moving any member’s brightness moves the rest, each at its own offset. Nudging a display right after it follows re-teaches that offset instead of moving the group. Grouped displays are left out of Adaptive Display.")) {
             if model.settings.displayGroups.isEmpty {
                 Text("Group displays to move their brightness together.")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
@@ -38,7 +36,7 @@ private struct DisplayGroupSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODRow("Group name", secondary: memberSummary) {
+            ODRow(String(localized: "Group name"), secondary: memberSummary) {
                 HStack(spacing: ODSpacing.sm) {
                     TextField("Group name", text: $draftName)
                         .textFieldStyle(.roundedBorder).frame(width: 140)
@@ -50,7 +48,7 @@ private struct DisplayGroupSection: View {
                 }
             }
             ODDivider()
-            ODRow("Sync") {
+            ODRow(String(localized: "Sync")) {
                 HStack(spacing: ODSpacing.md) {
                     Toggle("Brightness", isOn: Binding(
                         get: { group.syncBrightness },
@@ -73,7 +71,7 @@ private struct DisplayGroupSection: View {
         let connected = group.memberRecordIDs.filter { member in
             model.displays.contains { $0.recordID == member }
         }
-        return "\(group.memberRecordIDs.count) displays \u{00B7} \(connected.count) connected"
+        return String(localized: "\(group.memberRecordIDs.count) displays \u{00B7} \(connected.count) connected")
     }
 
     /// Every display that could sit in this group: the ones connected right now plus every display
@@ -120,8 +118,8 @@ private struct DisplayGroupMemberRow: View {
     /// moves it here, since a display belongs to one group), and a display that isn't plugged in —
     /// which the list now offers from the registry, so the row has to say so.
     private var membershipNote: String? {
-        if !isMember, let other = model.displayGroup(containing: member) { return "In \(other.name)" }
-        return isConnected ? nil : "Not connected"
+        if !isMember, let other = model.displayGroup(containing: member) { return String(localized: "In \(other.name)") }
+        return isConnected ? nil : String(localized: "Not connected")
     }
 
     private var isConnected: Bool {
@@ -152,7 +150,7 @@ private struct NewDisplayGroupRow: View {
     @State private var draftName = ""
 
     var body: some View {
-        ODRow("New group") {
+        ODRow(String(localized: "New group")) {
             HStack(spacing: ODSpacing.sm) {
                 TextField("Name", text: $draftName)
                     .textFieldStyle(.roundedBorder).frame(width: 140)
