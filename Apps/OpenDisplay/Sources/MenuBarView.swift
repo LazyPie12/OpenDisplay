@@ -316,20 +316,9 @@ private struct DisplayCard: View {
 
     private var quickActions: some View {
         HStack(spacing: 6) {
-            if !display.isMain {
-                ODQuickAction(String(localized: "Set as Main"), systemImage: "star", enabled: !model.busy) {
-                    // Close the pop-out first so set-main relocating the menu bar can't displace it.
-                    NotificationCenter.default.post(name: .openDisplayDismissMenu, object: nil)
-                    Task { await model.setMain(for: display) }
-                }
-            }
             ODQuickAction(model.isBlackedOut(display) ? String(localized: "Restore") : String(localized: "Black Out"),
                           systemImage: model.isBlackedOut(display) ? "sun.max.fill" : "moon.fill") {
                 model.toggleBlackOut(for: display)
-            }
-            ODQuickAction(model.isFaceLightActive(display) ? String(localized: "Restore") : String(localized: "FaceLight"),
-                          systemImage: model.isFaceLightActive(display) ? "video.slash.fill" : "video.fill") {
-                model.toggleFaceLight(for: display)
             }
             ODQuickAction(String(localized: "Turn Off"), systemImage: "power", tone: .red,
                           enabled: !model.busy && model.activeDisplayCount > 1) {

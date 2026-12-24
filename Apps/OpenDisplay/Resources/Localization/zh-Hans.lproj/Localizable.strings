@@ -191,14 +191,14 @@
 "Resolution" = "分辨率";
 "Restore" = "恢复";
 "Restores the monitor's factory settings" = "恢复显示器的出厂设置";
-"Retina" = "视网膜";
-"Retina (HiDPI)" = "视网膜 (HiDPI)";
+"Retina" = "Retina";
+"Retina (HiDPI)" = "Retina (HiDPI)";
 "Revert now" = "立即还原";
 "Rotate displays via a private API. Off by default; runs through a safety-checked, isolated helper with automatic rollback, and is excluded from App Store builds." = "通过私有 API 旋转显示器。默认关闭，使用带安全检查和自动回退的独立辅助程序。App Store 版本不提供此功能。";
 "Rotation" = "旋转";
 "Routes the hardware brightness keys to the chosen display (external brightness over DDC). Volume keys follow the current sound output device, driving that monitor's volume over DDC only when the audio plays through it. Needs macOS Accessibility permission to capture the keys; nothing is requested until you turn this on." = "亮度键控制所选显示器，外接屏通过 DDC 调节。音量键跟随当前音频输出，仅在显示器播放声音时通过 DDC 调节其音量。启用后会请求 macOS 辅助功能权限以接收按键。";
 "Save Current Arrangement" = "保存当前排列";
-"Scaled resolutions use HiDPI (Retina) rendering for crisper text." = "缩放分辨率使用 HiDPI（视网膜）渲染，让文字更清晰。";
+"Scaled resolutions use HiDPI (Retina) rendering for crisper text." = "缩放分辨率使用 HiDPI（Retina）渲染，让文字更清晰。";
 "Scanning displays…" = "正在扫描显示器…";
 "Scanning…" = "正在扫描…";
 "Scenes" = "场景";
