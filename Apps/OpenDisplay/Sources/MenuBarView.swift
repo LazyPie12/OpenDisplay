@@ -26,8 +26,6 @@ struct MenuBarView: View {
                                message: String(localized: "Open Diagnostics in Settings to see which routes are degraded."))
                     .padding(.horizontal, 2).padding(.top, 2)
             }
-            ODDivider().padding(.vertical, 4)
-            toolsSection
         }
         .padding(8)
         .frame(width: 320)
@@ -124,29 +122,6 @@ struct MenuBarView: View {
                 OfflineDisplayCard(offline: offline)
             }
         }
-    }
-
-    private var toolsSection: some View {
-        VStack(spacing: 2) {
-            ODSectionLabel(String(localized: "Tools"))
-            MenuActionRow(title: model.busy ? String(localized: "Reconnecting…") : String(localized: "Reconnect all"),
-                          systemImage: "arrow.triangle.2.circlepath", showChevron: false,
-                          enabled: !model.busy) { Task { await model.reconnectAll() } }
-            MenuActionRow(title: String(localized: "Displays & arrangement…"), systemImage: "rectangle.3.group",
-                          showChevron: true) { showSettings() }
-            updatesRow
-        }
-    }
-
-    /// The updates row reflects the updater's live phase — idle, checking, up to date, a badged
-    /// version, or an install in flight — and every clickable variant does the same one thing: hand
-    /// over to Sparkle, which downloads, verifies, installs, and relaunches. Wording, icon, and
-    /// badge come from `SoftwareUpdatePolicy` so this row and the About window can't drift apart.
-    private var updatesRow: some View {
-        let presentation = SoftwareUpdatePolicy.presentation(for: model.updatePhase)
-        return MenuActionRow(title: NSLocalizedString(presentation.title, comment: "Update status"), systemImage: presentation.systemImage,
-                             badge: presentation.badge, showChevron: false,
-                             enabled: !presentation.showsProgress) { model.checkForUpdates() }
     }
 
     /// Asks the app delegate to open Settings. The delegate owns that window (AppKit, not SwiftUI's
@@ -355,7 +330,7 @@ private struct OfflineDisplayCard: View {
 }
 
 /// A single full-width menu row: leading icon, title, and a trailing chevron (push), "Soon" pill, or
-/// nothing (immediate action). Used for the Tools section and the per-card "Display settings…" link.
+/// nothing (immediate action). Used for the per-card "Display settings…" link.
 private struct MenuActionRow: View {
     let title: String
     let systemImage: String
