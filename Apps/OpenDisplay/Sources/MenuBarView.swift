@@ -7,7 +7,7 @@ import TopologyCore
 
 /// The menu-bar popover (primary surface), styled after the design kit's `MBDisplay`: a compact
 /// per-display row that expands to the *fast, frequent* controls — one unified brightness slider,
-/// volume when the panel reports it, rotation when applicable, and a few quick actions. Everything detailed
+/// volume when available, input selection, and power. Everything detailed
 /// (resolution, colour, rotation, hardware/DDC, rename, info) lives one click away in Settings, so the
 /// popover stays lean. See `Docs/InterfaceRedesign.md`.
 struct MenuBarView: View {
@@ -18,7 +18,7 @@ struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 4) {
             header
             revertBanner
-            ODSectionLabel(String(localized: "Displays"))
+            ODDivider().padding(.vertical, 3)
             content
             if model.isDegraded {
                 ODInlineBanner(tone: .orange, systemImage: "exclamationmark.triangle.fill",
@@ -64,7 +64,12 @@ struct MenuBarView: View {
                 Text(model.statusText).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Button { showSettings() } label: {
+            Button {
+                if let expandedID, model.displays.contains(where: { $0.recordID == expandedID }) {
+                    model.selectedDisplayID = expandedID
+                }
+                showSettings()
+            } label: {
                 Image(systemName: "gearshape").font(.system(size: 15))
             }
             .buttonStyle(.plain).foregroundStyle(.secondary)
@@ -133,7 +138,7 @@ struct MenuBarView: View {
 }
 
 /// One display: a tappable header (glyph · name · sub · state badge · chevron) that expands to the
-/// fast controls — unified brightness, volume (when reported), rotation when applicable, and quick actions.
+/// fast controls — unified brightness, volume (when reported), input selection, and power.
 private struct DisplayCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -147,7 +152,19 @@ private struct DisplayCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            header
+            HStack(spacing: 8) {
+                header
+                if isExpanded && display.isActive {
+                    Button("Turn Off") {
+                        Task { await model.setDisplayActive(false, for: display) }
+                    }
+                    .buttonStyle(.bordered).controlSize(.small)
+                    .fixedSize()
+                    .disabled(model.busy || model.activeDisplayCount <= 1)
+                    .help("Turn display off")
+                    .accessibilityLabel("Turn display off")
+                }
+            }
             if isExpanded && display.isActive {
                 brightnessRow
                 if let volume = model.ddcControl(.volume, for: display) { volumeRow(volume) }
@@ -159,9 +176,6 @@ private struct DisplayCard: View {
                     ODChip("\(rotation)°", systemImage: "rotate.right", action: onOpenSettings)
                         .padding(.horizontal, 8).padding(.top, 2)
                 }
-                quickActions
-                MenuActionRow(title: String(localized: "Display settings…"), systemImage: "slider.horizontal.3",
-                              showChevron: true) { onOpenSettings() }
             }
         }
         .padding(isExpanded ? 8 : 4)
@@ -275,20 +289,6 @@ private struct DisplayCard: View {
             valueText: "\(Int((volume * 100).rounded()))%",
             accessibilityLabel: String(localized: "Volume"))
     }
-
-    private var quickActions: some View {
-        HStack(spacing: 6) {
-            ODQuickAction(model.isBlackedOut(display) ? String(localized: "Restore") : String(localized: "Black Out"),
-                          systemImage: model.isBlackedOut(display) ? "sun.max.fill" : "moon.fill") {
-                model.toggleBlackOut(for: display)
-            }
-            ODQuickAction(String(localized: "Turn Off"), systemImage: "power", tone: .red,
-                          enabled: !model.busy && model.activeDisplayCount > 1) {
-                Task { await model.setDisplayActive(false, for: display) }
-            }
-        }
-        .padding(.horizontal, 8).padding(.top, 2)
-    }
 }
 
 /// A display the app has turned off: stays visible (dimmed) with a Reconnect affordance. The OS no
@@ -326,46 +326,6 @@ private struct OfflineDisplayCard: View {
             .buttonStyle(.bordered).controlSize(.small).disabled(model.busy)
         }
         .padding(.horizontal, 4).padding(.vertical, 6)
-    }
-}
-
-/// A single full-width menu row: leading icon, title, and a trailing chevron (push), "Soon" pill, or
-/// nothing (immediate action). Used for the per-card "Display settings…" link.
-private struct MenuActionRow: View {
-    let title: String
-    let systemImage: String
-    var soon = false
-    var badge: String?
-    var showChevron = true
-    var enabled = true
-    var action: () -> Void = {}
-    @State private var hovering = false
-
-    private var active: Bool { enabled && !soon }
-
-    var body: some View {
-        Button { if active { action() } } label: {
-            HStack(spacing: 10) {
-                Image(systemName: systemImage).font(.system(size: 14)).frame(width: 18)
-                    .foregroundStyle(active ? .secondary : .tertiary)
-                Text(title).font(.system(size: 13)).foregroundStyle(active ? .primary : .secondary)
-                Spacer()
-                if soon {
-                    ODBadge(String(localized: "Soon"))
-                } else if let badge {
-                    ODBadge(badge, tone: .accent, solid: true)
-                } else if showChevron {
-                    Image(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(.tertiary)
-                }
-            }
-            .padding(.horizontal, 8).padding(.vertical, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(hovering && active ? ODColor.rowHover : .clear,
-                        in: RoundedRectangle(cornerRadius: ODRadius.control))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
     }
 }
 #endif
