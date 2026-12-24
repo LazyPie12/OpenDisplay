@@ -2,17 +2,14 @@
 import AppKit
 import OpenDisplayDesignSystem
 import SwiftUI
-import TopologyCore
 
 /// Custom About window, replacing `orderFrontStandardAboutPanel`. The standard panel only shows
 /// the icon + version; this one adds what people actually come for — the running version (selectable
-/// for bug reports), an update check, and links to the project. Accessibility: semantic fonts (respect
+/// for bug reports) and links to the project. Accessibility: semantic fonts (respect
 /// the user's text-size setting), real `Link` controls (focusable, VoiceOver-labelled), and the
 /// decorative icon hidden from assistive tech.
 struct AboutView: View {
-    @EnvironmentObject private var model: AppModel
-
-    private static let repo = "https://github.com/aquitaine/OpenDisplay"
+    private static let repo = "https://github.com/LazyPie12/OpenDisplay"
 
     /// A single project link shown both in this window and in Settings → About, so the two surfaces
     /// can never drift apart on titles, icons, or destinations.
@@ -27,7 +24,7 @@ struct AboutView: View {
     static let projectLinks: [AboutLink] = [
         AboutLink(title: String(localized: "Website"), systemImage: "globe", url: URL(string: repo)!),
         AboutLink(title: String(localized: "Release notes"), systemImage: "doc.text", url: URL(string: "\(repo)/releases")!),
-        AboutLink(title: String(localized: "Report an issue"), systemImage: "ladybug", url: URL(string: "\(repo)/issues/new")!),
+        AboutLink(title: String(localized: "Report an issue"), systemImage: "ladybug", url: URL(string: "https://github.com/aquitaine/OpenDisplay/issues/new")!),
         AboutLink(title: String(localized: "License (GPL-3.0)"), systemImage: "checkmark.seal",
                   url: URL(string: "\(repo)/blob/main/LICENSE")!),
     ]
@@ -58,7 +55,6 @@ struct AboutView: View {
                 .textSelection(.enabled)
                 .accessibilityLabel("Version \(Self.version), build \(Self.build)")
                 .padding(.top, 2)
-            UpdateCheckStatusView()
 
             Divider().padding(.vertical, ODSpacing.xs)
 
@@ -89,34 +85,6 @@ struct AboutView: View {
         }
         .foregroundStyle(ODColor.accent)
         .accessibilityHint(String(localized: "Opens in your browser"))
-    }
-}
-
-/// Mirrors the menu's update row: work in flight shows a spinner, everything else is a button that
-/// hands over to Sparkle (check → download → verify → install → relaunch). Shared by the About window
-/// and the Settings → About card, and it reads the same `SoftwareUpdatePolicy` presentation the menu
-/// row does, so all three surfaces say the same thing about the same phase.
-struct UpdateCheckStatusView: View {
-    @EnvironmentObject private var model: AppModel
-
-    var body: some View {
-        let presentation = SoftwareUpdatePolicy.presentation(for: model.updatePhase)
-        let title = NSLocalizedString(presentation.title, comment: "Update status") + (presentation.badge.map { " · \($0)" } ?? "")
-        if presentation.showsProgress {
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.small)
-                Text(title).font(.callout).foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .combine)
-        } else {
-            Button {
-                model.checkForUpdates()
-            } label: {
-                Label(title, systemImage: presentation.systemImage)
-            }
-            .controlSize(.small)
-            .accessibilityHint(String(localized: "Checks for a new version, then downloads and installs it"))
-        }
     }
 }
 #endif

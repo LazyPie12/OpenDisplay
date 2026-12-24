@@ -421,29 +421,6 @@ private struct HealthSection: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Toggle(isOn: Binding(
-                    get: { model.settings.updateCheckEnabled },
-                    set: { model.setUpdateCheckEnabled($0) }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Check for updates automatically")
-                        Text(String(localized: "Looks at the release feed about once a day and shows what it finds in the menu. Nothing is downloaded until you say so, and the menu’s “Check for Updates…” works either way."))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                Toggle(isOn: Binding(
-                    get: { model.settings.automaticUpdateDownloadEnabled },
-                    set: { model.setAutomaticUpdateDownloadEnabled($0) }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Download and install updates automatically")
-                        Text(String(localized: "Installs a new release on its own and relaunches OpenDisplay into it. Every download is checked against the project’s signing key before it runs. Needs the automatic check above."))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-                .disabled(!model.settings.updateCheckEnabled)
-                .padding(.leading, ODSpacing.lg)
-
                 Divider()
 
                 Text("On-screen display").font(.title3)
@@ -757,8 +734,6 @@ private struct AboutSection: View {
             VStack(alignment: .leading, spacing: ODSpacing.md) {
                 ODCard {
                     AppIdentityRow()
-                    ODDivider()
-                    UpdateCheckRow()
                     ForEach(AboutView.projectLinks) { link in
                         ODDivider()
                         ProjectLinkRow(link: link)
@@ -783,17 +758,6 @@ private struct AppIdentityRow: View {
             EmptyView()
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// The check-for-updates affordance, reusing the same `UpdateCheckStatusView` the About window shows.
-private struct UpdateCheckRow: View {
-    var body: some View {
-        ODRow(String(localized: "Updates")) {
-            EmptyView()
-        } trailing: {
-            UpdateCheckStatusView()
-        }
     }
 }
 

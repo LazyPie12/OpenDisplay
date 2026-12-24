@@ -1,5 +1,7 @@
 # OpenDisplay
 
+本分支基于 [aquitaine/OpenDisplay](https://github.com/aquitaine/OpenDisplay) 0.11.10，提供简体中文、精简菜单栏和外接屏输入源切换。请从[本仓库的 Releases](https://github.com/LazyPie12/OpenDisplay/releases/latest) 手动更新。本分支不包含 Sparkle。发布包仅供 Apple Silicon 使用，采用临时签名，未经 Apple 公证。
+
 **Free, open-source display control for macOS (Apple Silicon).** Drive your external
 monitor's *real* hardware — brightness, volume, colour, input — over **DDC/CI**, from the
 menu bar, your keyboard's **brightness keys**, a CLI, or Shortcuts. Plus **auto-brightness**
@@ -17,18 +19,11 @@ open alternative to **BetterDisplay**, **Lunar**, and **MonitorControl**.
   <img src="Docs/images/settings.png" width="430" alt="OpenDisplay settings: resolution and favourites, rotation and colour, and DDC/CI hardware controls — contrast, input source, and panel power" />
 </p>
 
-## Install
+## 下载与安装
 
-```sh
-brew install --cask aquitaine/tap/opendisplay
-```
+从[发布页](https://github.com/LazyPie12/OpenDisplay/releases/latest)下载 arm64 ZIP，解压并将 OpenDisplay.app 移到“应用程序”。支持 macOS 14 及更高版本。请先退出旧版。媒体键需要辅助功能权限，更换版本后可能需要重新授权。
 
-…or download the notarized app from the **[latest release](https://github.com/aquitaine/OpenDisplay/releases/latest)**,
-unzip, and drag **OpenDisplay.app** to Applications. It's Developer-ID-signed and notarized,
-so it opens with no Gatekeeper warning. Then click the display glyph in the menu bar.
-
-**Requires** an Apple Silicon Mac on macOS 14 (Sonoma) or later. Runs as a menu-bar item —
-no Dock icon.
+上方图片来自上游项目，本分支已精简菜单栏。
 
 ## What you get
 
@@ -146,14 +141,10 @@ verified on macOS 26 / Apple Silicon.) OpenDisplay runs as a menu-bar item — n
 
 ### Option 1 — download the app
 
-1. Download `OpenDisplay.zip` from the [latest release](https://github.com/aquitaine/OpenDisplay/releases/latest).
-2. Unzip it and move **OpenDisplay.app** to `/Applications`.
-3. Open it. The build is **signed with a Developer ID and notarized by Apple**, so it
-   launches with no Gatekeeper warning.
-
-From there OpenDisplay updates itself: *Check for Updates…* in the menu downloads, verifies, and
-installs a new version in one click, and *Settings → Health & Recovery → Behavior* can do the whole
-thing automatically. Every update is checked against the project's signing key before it runs.
+1. Download the arm64 ZIP from [this fork’s releases](https://github.com/LazyPie12/OpenDisplay/releases/latest).
+2. Quit any running copy, unzip it and move **OpenDisplay.app** to `/Applications`.
+3. This fork uses ad hoc signing without Apple notarization. macOS may block a downloaded build.
+   Updates are manual. Use the Release notes link in About to check this fork.
 
 Then click the display glyph in the menu bar. Two optional one-time steps:
 
@@ -166,6 +157,8 @@ Then click the display glyph in the menu bar. Two optional one-time steps:
   Behavior* if you want it always available.
 
 ### Option 2 — build from source
+
+For this fork’s arm64 ZIP, run `bash scripts/build-arm64.sh` on Apple Silicon with Swift 6, macOS Command Line Tools and Python 3. The script prints the output path. It uses temporary sources to omit Xcode previews and use the SwiftUI State property wrapper. This package includes the CLI helper and leaves the upstream URL scheme unregistered.
 
 Prefer to build it yourself? See [Building the macOS app](#building-the-macos-app-on-a-mac) below.
 
