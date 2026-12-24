@@ -7,7 +7,7 @@ import TopologyCore
 
 /// The menu-bar popover (primary surface), styled after the design kit's `MBDisplay`: a compact
 /// per-display row that expands to the *fast, frequent* controls — one unified brightness slider,
-/// volume when the panel reports it, status chips, and a few quick actions. Everything detailed
+/// volume when the panel reports it, rotation when applicable, and a few quick actions. Everything detailed
 /// (resolution, colour, rotation, hardware/DDC, rename, info) lives one click away in Settings, so the
 /// popover stays lean. See `Docs/InterfaceRedesign.md`.
 struct MenuBarView: View {
@@ -158,7 +158,7 @@ struct MenuBarView: View {
 }
 
 /// One display: a tappable header (glyph · name · sub · state badge · chevron) that expands to the
-/// fast controls — unified brightness, volume (when reported), status chips, and quick actions.
+/// fast controls — unified brightness, volume (when reported), rotation when applicable, and quick actions.
 private struct DisplayCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -179,7 +179,11 @@ private struct DisplayCard: View {
                 #if !PUBLIC_API_ONLY
                 InputSourceRow(display: display)
                 #endif
-                chipRow
+                let rotation = model.currentRotation(for: display)
+                if rotation != 0 {
+                    ODChip("\(rotation)°", systemImage: "rotate.right", action: onOpenSettings)
+                        .padding(.horizontal, 8).padding(.top, 2)
+                }
                 quickActions
                 MenuActionRow(title: String(localized: "Display settings…"), systemImage: "slider.horizontal.3",
                               showChevron: true) { onOpenSettings() }
@@ -295,23 +299,6 @@ private struct DisplayCard: View {
                            set: { model.setHardwareControl(.volume, Float($0), for: display) }),
             valueText: "\(Int((volume * 100).rounded()))%",
             accessibilityLabel: String(localized: "Volume"))
-    }
-
-    private var chipRow: some View {
-        HStack(spacing: 6) {
-            if let mode = display.mode {
-                ODChip("\(mode.pointWidth) × \(mode.pointHeight)", systemImage: "rectangle.on.rectangle",
-                       action: onOpenSettings)
-                ODChip("\(Int(mode.refreshHz.rounded())) Hz", systemImage: "timer", action: onOpenSettings)
-                if mode.isHiDPI { ODChip(String(localized: "Retina"), on: true) }
-            }
-            if model.currentRotation(for: display) != 0 {
-                ODChip("\(model.currentRotation(for: display))°", systemImage: "rotate.right",
-                       action: onOpenSettings)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 8).padding(.top, 2)
     }
 
     private var quickActions: some View {
